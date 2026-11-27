@@ -228,3 +228,10 @@ __marimo__/
 
 # Private notes, never committed
 QUESTIONS.md
+# Local OpenMontage installation and production workspace
+/OpenMontage/
+
+# Keep chapter video production files local. Track the approved export only.
+/agentic-design-patterns/Chapters-*/video/**
+!/agentic-design-patterns/Chapters-*/video/**/
+!/agentic-design-patterns/Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/video/glass-cut/chapter-00-introduction.mp4
