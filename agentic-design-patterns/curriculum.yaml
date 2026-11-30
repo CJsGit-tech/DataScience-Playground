@@ -1,7 +1,7 @@
 {
   "title": "Agentic Design Patterns",
-  "stage": "course_outlines",
-  "implementation_status": "not_started",
+  "stage": "chapter00_implementation_and_course_outlines",
+  "implementation_status": "chapter00_reference_available",
   "chapters": [
     {
       "id": 0,
@@ -9,7 +9,7 @@
       "part": 0,
       "path": "Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests",
       "overview": "Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/README.md",
-      "status": "outline_ready",
+      "status": "reference_available",
       "prerequisites": [],
       "runtime_validation": "not_run",
       "frameworks": [
@@ -30,7 +30,9 @@
         "claude_agent_sdk"
       ],
       "syllabus": "Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/docs/syllabus.md",
-      "lab": "Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/docs/lab.md"
+      "lab": "Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/docs/lab.md",
+      "hands_on_guide": "Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/docs/hands-on-guide.html",
+      "offline_validation": "10_tests_passed"
     },
     {
       "id": 1,

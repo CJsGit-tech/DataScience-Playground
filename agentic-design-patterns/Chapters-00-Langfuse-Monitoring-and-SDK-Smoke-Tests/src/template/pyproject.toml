@@ -1,0 +1,28 @@
+# How Python builds this project when it is installed.
+[build-system]
+# Use setuptools, version 75 or newer, to prepare the package.
+requires = ["setuptools>=75"]
+# Tell Python to use setuptools' build system.
+build-backend = "setuptools.build_meta"
+
+# Basic information about this project.
+[project]
+# The package name used by Python packaging tools.
+name = "agentic-course-chapter00"
+# Starting version for this course project.
+version = "0.1.0"
+# A short description shown by packaging tools.
+description = "Langfuse monitoring and three SDK smoke tests"
+# This project expects Python 3.12 or newer.
+requires-python = ">=3.12"
+# Dependencies are loaded from requirements.txt below.
+dynamic = ["dependencies"]
+
+# Read the dependency list from requirements.txt.
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+# Tell setuptools which Python packages to include.
+[tool.setuptools.packages.find]
+# Include the chapter00 package and its subpackages.
+include = ["chapter00*"]

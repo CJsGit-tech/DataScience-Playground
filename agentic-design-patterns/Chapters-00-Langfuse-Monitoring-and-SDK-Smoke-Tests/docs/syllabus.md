@@ -12,6 +12,8 @@ A monitoring dashboard with no application telemetry.
 
 ## Learning sequence
 
+This eight-part sequence is the **design syllabus**. For the guided build, use the [hands-on guide](hands-on-guide.html), which expands the work into eleven implementation lessons. Complete the build before attempting the lab's live trace checks.
+
 | Lesson | What you’ll design |
 | --- | --- |
 | 1. Langfuse setup | Map the application, telemetry receiver, worker, and backing services. Plan a course project and separate health, ingestion, and storage checks. |
@@ -32,4 +34,4 @@ A monitoring dashboard with no application telemetry.
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) | Compare runtime boundaries and host responsibilities. |
 | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | Compare runtime, permissions, and session responsibilities. |
 
-Continue with the [guided lab](lab.md). The [chapter overview](../README.md) links to the final introduction video.
+Continue with the [hands-on implementation guide](hands-on-guide.html) and [lab cases](lab.md). The [chapter overview](../README.md) links to the final introduction video.

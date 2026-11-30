@@ -1,0 +1,6 @@
+/.env
+/.venv/
+.*_env/
+/evidence/
+__pycache__/
+*.egg-info/

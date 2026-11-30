@@ -1,6 +1,6 @@
 # Study roadmap
 
-Start with Langfuse monitoring and the three required runtime walkthroughs in Chapter 00. Continue through the 21 pattern chapters in atlas order. All learning materials here are outlines; execution and runtime assessment remain pending.
+Start with Langfuse monitoring and the three required runtime walkthroughs in Chapter 00. Continue through the 21 pattern chapters in atlas order. Chapter 00 includes a reference implementation and hands-on guide. Chapters 01–21 remain outlines; live execution and runtime assessment remain pending.
 
 ## Foundation
 
