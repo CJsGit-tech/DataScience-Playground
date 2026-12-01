@@ -64,22 +64,62 @@ async def summarize_company(adapter: Summarizer, fail: bool = False) -&gt; Summa
     if not result.text.strip():
         raise ValueError(&quot;The runtime returned no summary&quot;)
     return result
-</pre></details><div class="card"><strong>Checkpoint</strong><p>A fake adapter can supply a Summary. The deliberate failure never calls it. Empty __init__.py files are intentional.</p></div><label class="done"><input type="checkbox" data-lesson="contract"> I completed this checkpoint</label></section><section id="services"><div class="eyebrow">Lesson 03</div><h2>Build the monitoring stack</h2><p class="lead">A dashboard is only the front door.</p><p>Create <code>compose.yaml</code> with six services. Web serves the dashboard. The worker processes queued telemetry. PostgreSQL holds application records, Redis queues work, MinIO stores event objects, and ClickHouse stores analytical observations. Python runs on your host and sends observations to web at port 3000.</p><p>The Compose file uses the upstream Langfuse 4 layout. Application SDK compatibility must match the server major. Named volumes preserve data across container recreation. Only the dashboard and object storage publish ports, both bound to localhost. Allocate sufficient Docker resources; the upstream deployment guide recommends at least 4 CPU cores and 8 GiB RAM.</p><p>Implement the environment example and one-time initializer first. It generates service secrets locally and refuses to overwrite an existing .env. Keep that file private. Enter provider keys in your editor. Start only one stack across the three workspaces; the Compose project name is shared.</p><details id="file-compose.yaml"><summary>compose.yaml · complete reference</summary><p>Implement this file in your selected workspace. Expand after trying the lesson.</p><div class="codehead"><small>Code · selected workspace</small><button class="copy" type="button">Copy</button></div><pre>name: chapter00-langfuse
+</pre></details><div class="card"><strong>Checkpoint</strong><p>A fake adapter can supply a Summary. The deliberate failure never calls it. Empty __init__.py files are intentional.</p></div><label class="done"><input type="checkbox" data-lesson="contract"> I completed this checkpoint</label></section><section id="services"><div class="eyebrow">Lesson 03</div><h2>Build the monitoring stack</h2><p class="lead">A dashboard is only the front door.</p><p>Create <code>compose.yaml</code> with six services. Web serves the dashboard. The worker processes queued telemetry. PostgreSQL holds application records, Redis queues work, MinIO stores event objects, and ClickHouse stores analytical observations. Python runs on your host and sends observations to web at port 3000.</p><p>The Compose file uses the upstream Langfuse 4 layout. Application SDK compatibility must match the server major. Named volumes preserve data across container recreation. Only the dashboard and object storage publish ports, both bound to localhost. Allocate sufficient Docker resources; the upstream deployment guide recommends at least 4 CPU cores and 8 GiB RAM.</p><h3 id="read-compose">How to read compose.yaml</h3><p>Think of Compose as a recipe for a group of programs. Each entry under <code>services:</code> describes one program to run in a container. Indentation shows which settings belong together: <code>image</code> under <code>langfuse-worker</code> belongs to the worker. Use spaces to keep those levels aligned.</p><h4>1. image: where Docker gets the program</h4><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre>image: docker.langfuse.com/langfuse/langfuse-worker:4</pre><p><code>docker.langfuse.com</code> is the registry to download from, <code>langfuse/langfuse-worker</code> identifies the image, and <code>:4</code> selects its version tag. Docker downloads the image and runs it locally. <code>restart: unless-stopped</code> asks Docker to restart the container after an unexpected stop, unless you stopped it yourself.</p><h4>2. &amp; and *: write a shared list once</h4><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre>langfuse-worker:
+  depends_on: &amp;dependencies
+    postgres:
+      condition: service_healthy
+    # The real list also includes Redis, ClickHouse and MinIO.
+
+langfuse-web:
+  depends_on: *dependencies</pre><p>Read <code>depends_on</code> as “wait for the services listed here.” <code>service_healthy</code> means wait until a service passes its health check before starting the dependent container. It does not continuously restart the worker if a dependency later becomes unhealthy.</p><p><code>&amp;dependencies</code> means “save this list with the nickname dependencies.” <code>*dependencies</code> means “use that same list here.” Both the worker and web app need the same four services, so they share the list. The name <code>dependencies</code> is our choice. The <code>&amp;</code> symbol itself has no special connection to web apps.</p><h4>3. &lt;&lt;: copy shared settings, then replace individual values</h4><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre>langfuse-worker:
+  environment: &amp;langfuse-env
+    NEXTAUTH_URL: http://localhost:3000
+    LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+
+langfuse-web:
+  environment:
+    &lt;&lt;: *langfuse-env
+    LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090</pre><p><code>&amp;langfuse-env</code> names the shared settings above. <code>&lt;&lt;: *langfuse-env</code> copies them into the web app’s environment block. The web app keeps <code>NEXTAUTH_URL</code> and replaces the matching media endpoint with the value written below the copy instruction.</p><h4>4. .env: fill in values without putting secrets in the recipe</h4><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre>environment:
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run init_env.py}</pre><p>Compose reads <code>POSTGRES_PASSWORD</code> from your shell or the workspace <code>.env</code> file. A shell value takes precedence. The <code>:?</code> part means “if the value is missing or empty, stop and show Run init_env.py.” The <code>environment</code> block selects which settings the container receives.</p><p><code>env_file: .env</code> does something different: it passes variables from that file directly into the container. Our current <code>.env</code> does not contain every Langfuse setting, so adding that line alone would not replace the existing environment block. The anchors and explicit settings keep this local Compose configuration readable; they are not Kubernetes integration.</p><h4>5. ports: your computer on the left, container on the right</h4><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre>ports:
+  - &quot;127.0.0.1:8080:3000&quot;
+  #  host address : host port : container port</pre><p>With this example, open <code>http://localhost:8080</code> on your computer. Docker forwards the connection to port <code>3000</code> inside the container. Remember: <strong>host on the left, container on the right.</strong> <code>127.0.0.1</code> limits this published port to your own computer. The actual web app uses <code>127.0.0.1:3000:3000</code>; different example numbers just make the two sides easier to see.</p><p>Containers talk to each other using service names and internal ports, such as <code>minio:9000</code>. Your browser uses the published host address, <code>localhost:9090</code>, for that same MinIO service. Inside a container, <code>localhost</code> refers to that container itself.</p><h4>6. volumes: where files survive container replacement</h4><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre>volumes:
+  - minio-data:/data
+  # Docker-managed storage : folder inside the container</pre><p>MinIO writes to <code>/data</code> inside its container. Docker keeps those files in the named volume <code>minio-data</code>, declared in the top-level <code>volumes:</code> block. With this chapter’s project name, Docker normally names the volume <code>chapter00-langfuse_minio-data</code>. Docker manages its location; on Docker Desktop for Mac, it is inside Docker’s Linux VM.</p><div class="codehead"><small>Reading example · not a complete configuration</small><button class="copy" type="button">Copy</button></div><pre># Alternative example: choose a folder beside compose.yaml.
+volumes:
+  - ./minio-data:/data</pre><p>The <code>./</code> changes the meaning: now the left side is a folder you choose on your computer. The right side is still the folder MinIO sees. The chapter keeps the named volume as its default. Switching to the folder example would use different storage; it would not move existing data automatically. Named volumes survive container recreation, but <code>docker compose down -v</code> removes the project’s named volumes.</p><p>Docker references: <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">.env substitution</a>, <a href="https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/">container environment</a>, <a href="https://docs.docker.com/compose/how-tos/networking/">Compose networking</a>, <a href="https://docs.docker.com/engine/storage/volumes/">named volumes</a>, and <a href="https://docs.docker.com/engine/storage/bind-mounts/">host folders</a>.</p><p>Implement the environment example and one-time initializer first. It generates service secrets locally and refuses to overwrite an existing .env. Keep that file private. Enter provider keys in your editor. Start only one stack across the three workspaces; the Compose project name is shared.</p><details id="file-compose.yaml"><summary>compose.yaml · complete reference</summary><p>Implement this file in your selected workspace. Expand after trying the lesson.</p><div class="codehead"><small>Code · selected workspace</small><button class="copy" type="button">Copy</button></div><pre># One project name groups all six local containers.
+name: chapter00-langfuse
 services:
+  # Process trace events in the background.
   langfuse-worker:
+    # Docker downloads this image, then runs it as a container on your computer.
     image: docker.langfuse.com/langfuse/langfuse-worker:4
+    # Restart after an unexpected stop, unless you stopped the container yourself.
     restart: unless-stopped
+    # Wait for these services to pass their health checks before starting.
+    # &amp;dependencies names this block; *dependencies reuses it for the web app.
     depends_on: &amp;dependencies
-      postgres: {condition: service_healthy}
-      redis: {condition: service_healthy}
-      clickhouse: {condition: service_healthy}
-      minio: {condition: service_healthy}
+      # PostgreSQL stores accounts, projects and application records.
+      postgres:
+        condition: service_healthy
+      # Redis queues work for the worker.
+      redis:
+        condition: service_healthy
+      # ClickHouse stores observations for analytics.
+      clickhouse:
+        condition: service_healthy
+      # MinIO stores uploaded event objects and media.
+      minio:
+        condition: service_healthy
+    # &amp;langfuse-env names the shared settings used by both Langfuse containers.
+    # Compose reads ${NAME} values from your shell or the workspace .env file.
+    # :? stops setup with the given message if a value is missing or empty.
     environment: &amp;langfuse-env
       NEXTAUTH_URL: http://localhost:3000
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Run init_env.py}@postgres:5432/postgres
       SALT: ${SALT:?Run init_env.py}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Run init_env.py}
       TELEMETRY_ENABLED: &quot;false&quot;
+      # Service names such as clickhouse are addresses on Docker&#x27;s internal network.
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_USER: clickhouse
@@ -89,6 +129,7 @@ services:
       REDIS_PORT: &quot;6379&quot;
       REDIS_AUTH: ${REDIS_AUTH:?Run init_env.py}
       REDIS_TLS_ENABLED: &quot;false&quot;
+      # Store trace event objects in local MinIO using its S3-compatible interface.
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
       LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Run init_env.py}
@@ -96,6 +137,7 @@ services:
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
       LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: &quot;true&quot;
       LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      # Store media separately from trace events, in the same local bucket.
       LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
       LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Run init_env.py}
@@ -104,14 +146,20 @@ services:
       LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: &quot;true&quot;
       LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
 
+  # Serve the dashboard and receive traces from your Python program.
   langfuse-web:
     image: docker.langfuse.com/langfuse/langfuse:4
     restart: unless-stopped
+    # Reuse the worker&#x27;s dependency block defined with &amp;dependencies.
     depends_on: *dependencies
-    ports: [&quot;127.0.0.1:3000:3000&quot;]
+    # host-address:host-port:container-port; only this computer can connect.
+    ports:
+      - &quot;127.0.0.1:3000:3000&quot;
     environment:
+      # Copy the shared settings, then override the values listed below.
       &lt;&lt;: *langfuse-env
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Run init_env.py}
+      # Your browser uses localhost; containers reach MinIO through minio:9000.
       LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
       LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
 
@@ -122,7 +170,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run init_env.py}
-    volumes: [&quot;postgres-data:/var/lib/postgresql/data&quot;]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # Docker uses this check to decide whether the service is ready.
     healthcheck:
       test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres&quot;]
       interval: 5s
@@ -134,8 +184,17 @@ services:
     restart: unless-stopped
     environment:
       REDISCLI_AUTH: ${REDIS_AUTH:?Run init_env.py}
-    command: [&quot;redis-server&quot;, &quot;--requirepass&quot;, &quot;${REDIS_AUTH:?Run init_env.py}&quot;, &quot;--maxmemory-policy&quot;, &quot;noeviction&quot;, &quot;--appendonly&quot;, &quot;yes&quot;]
-    volumes: [&quot;redis-data:/data&quot;]
+    # Require a password, keep queued work and save changes to disk.
+    command:
+      - &quot;redis-server&quot;
+      - &quot;--requirepass&quot;
+      - &quot;${REDIS_AUTH:?Run init_env.py}&quot;
+      - &quot;--maxmemory-policy&quot;
+      - &quot;noeviction&quot;
+      - &quot;--appendonly&quot;
+      - &quot;yes&quot;
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: [&quot;CMD&quot;, &quot;redis-cli&quot;, &quot;ping&quot;]
       interval: 5s
@@ -161,19 +220,27 @@ services:
   minio:
     image: cgr.dev/chainguard/minio
     restart: unless-stopped
+    # Use a shell; -c runs the quoted text as shell commands.
     entrypoint: sh
+    # mkdir -p creates /data/langfuse if missing; &amp;&amp; starts MinIO only if that succeeds.
+    # MinIO stores files in /data. Inside the container: storage API = 9000, console = 9001.
+    # The ports block below publishes only the storage API to your computer.
     command: -c &#x27;mkdir -p /data/langfuse &amp;&amp; minio server --address &quot;:9000&quot; --console-address &quot;:9001&quot; /data&#x27;
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Run init_env.py}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run init_env.py}
-    ports: [&quot;127.0.0.1:9090:9000&quot;]
-    volumes: [&quot;minio-data:/data&quot;]
+    # host-address:host-port:container-port; only this computer can connect.
+    ports:
+      - &quot;127.0.0.1:9090:9000&quot;
+    volumes:
+      - minio-data:/data
     healthcheck:
       test: [&quot;CMD&quot;, &quot;mc&quot;, &quot;ready&quot;, &quot;local&quot;]
       interval: 5s
       timeout: 5s
       retries: 20
 
+# Named volumes keep stored data when containers are recreated.
 volumes:
   postgres-data:
   redis-data:

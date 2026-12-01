@@ -20,6 +20,12 @@ Open http://localhost:3000. Create an account, organization and a Chapter 00 pro
 
 The Python process runs on your host. Langfuse web and MinIO bind to localhost ports 3000 and 9090. Backing services have no published ports. One shared Compose project serves fullcode, template and practice; start it from one workspace only. Use the same Langfuse project keys and endpoint in the other workspaces.
 
+## Reading the Compose file
+
+The configuration uses expanded dependency, port, volume and command lists so each item is easier to follow. `&dependencies` names a reusable block; `*dependencies` uses it again. `&langfuse-env` names the shared Langfuse settings, and `<<: *langfuse-env` copies them into the web service before its overrides.
+
+Compose fills `${NAME}` from your shell or the workspace `.env` file. `${NAME:?Run init_env.py}` stops with that message if the value is missing or empty. The explicit `environment` blocks select what each container receives. `env_file` instead passes variables from a file directly into a container; our current `.env` does not contain every required Langfuse setting, so that option alone cannot replace these blocks. See Docker's [variable substitution](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) and [container environment](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/) documentation.
+
 ## Run and verify
 
 ```sh
