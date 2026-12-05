@@ -1,0 +1,6 @@
+langfuse==5.2.0
+langgraph==1.2.24
+openai-agents==0.26.0
+claude-agent-sdk==0.2.189
+openai==3.60.0
+python-dotenv==1.2.4
