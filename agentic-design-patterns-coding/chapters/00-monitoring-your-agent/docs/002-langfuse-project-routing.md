@@ -38,7 +38,7 @@ Use the same selected client for the root observation and its SDK observation. K
 
 ### Token counts come from OpenAI
 
-The LangGraph adapter reads `response.usage` from the OpenAI Responses API. OpenAI includes cached tokens and cache writes in its input count, and reasoning tokens in its output count. The adapter subtracts those subcategories before sending them separately, so each token is counted once. [OpenAI Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create) · [LangGraph token counting](../src/summary/adapters/langgraph_runtime.py)
+The LangGraph adapter reads `response.usage` from the OpenAI Responses API. The OpenAI Agents SDK adapter reads the run's `context_wrapper.usage`. Both use the same helper to subtract cache reads and writes from input and reasoning tokens from output before sending those counts separately. Each token is counted once. [OpenAI Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create) · [Shared OpenAI token counting](../src/summary/token_usage.py)
 
 For example, if OpenAI reports 20 input tokens with 5 cache hits and 8 output tokens with 2 reasoning tokens, the adapter sends these counts to `langgraph.runtime-call`:
 
@@ -54,8 +54,12 @@ Langfuse adds these to get 28 tokens. When the provider supplies usage, the chap
 
 ### Langfuse estimates cost from model prices
 
-The smoke test sends the model name and token counts and leaves `Summary.cost_usd` as `None`. At ingestion, Langfuse matches the model name to a model definition. For each usage key with a matching price, it multiplies the token count by that price per token and adds the results. If you start with rates quoted per million tokens, divide each count-times-rate by 1,000,000. [Smoke-test trace update](../tests/smoke_test.py) · [Langfuse model definitions and prices](https://langfuse.com/docs/observability/features/token-and-cost-tracking#infer) · [OpenAI model pricing](https://developers.openai.com/api/docs/pricing)
+The OpenAI-backed adapters send the model name and token counts and leave `Summary.cost_usd` as `None`. At ingestion, Langfuse matches the model name to a model definition. For each usage key with a matching price, it multiplies the token count by that price per token and adds the results. If you start with rates quoted per million tokens, divide each count-times-rate by 1,000,000. [Smoke-test trace update](../tests/smoke_test.py) · [Langfuse model definitions and prices](https://langfuse.com/docs/observability/features/token-and-cost-tracking#infer) · [OpenAI model pricing](https://developers.openai.com/api/docs/pricing)
 
 The dashboard amount is an estimate based on the prices configured in Langfuse. Check **Project Settings → Models** for the matching model and its prices. A usage key without a matching price remains unpriced. To inspect the estimate for a run, click the dollar badge on `langgraph.runtime-call`. [Langfuse model resolution](https://langfuse.com/docs/observability/features/token-and-cost-tracking#model-resolution)
+
+### Claude reports cache counts separately
+
+Claude's `input_tokens` already excludes cache reads and writes. The shared `claude_token_counts()` helper keeps those separate counts when the SDK reports them and sends `total_cost_usd` when available. [Claude prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#tracking-cache-performance) · [Claude Agent SDK result usage and cost](https://platform.claude.com/cookbook/claude-agent-sdk-04-migrating-from-openai-agents-sdk) · [Claude adapter](../src/summary/adapters/claude_runtime.py)
 
 [Back to Chapter 00](../README.md)

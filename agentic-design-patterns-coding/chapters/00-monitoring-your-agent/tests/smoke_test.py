@@ -6,10 +6,10 @@ import uuid
 from src.summary.application import summarize_company
 from src.summary.config import Settings
 from src.summary.domain import FIXTURE_VERSION, PROMPT, Summarizer
-from src.summary.telemetry import ROOT_OBSERVATION_NAME, client, versions, wait_for_trace
+from src.summary.telemetry import ROOT_OBSERVATION_NAME, create_langfuse_client, sdk_versions, wait_for_trace
 
 
-def adapter_for(settings: Settings) -> Summarizer:
+def _adapter_for(settings: Settings) -> Summarizer:
     # Import just the selected SDK so each runtime can run on its own.
     if settings.runtime == "langgraph":
         from src.summary.adapters.langgraph_runtime import LangGraphSummarizer
@@ -23,7 +23,7 @@ def adapter_for(settings: Settings) -> Summarizer:
 
 def run(runtime: str, *, fail: bool = False) -> int:
     settings = Settings.load(runtime, live=not fail)
-    langfuse = client()
+    langfuse = create_langfuse_client()
     child_observation_name = f"{settings.runtime}.runtime-call"
     result = None
     run_error = None
@@ -37,7 +37,7 @@ def run(runtime: str, *, fail: bool = False) -> int:
                 "runtime": settings.runtime,
                 "model": settings.model,
                 "fixture_version": FIXTURE_VERSION,
-                "versions": versions(),
+                "versions": sdk_versions(),
                 "environment": "chapter00-local",
             },
         ) as span:
@@ -49,7 +49,7 @@ def run(runtime: str, *, fail: bool = False) -> int:
                 input=PROMPT,
             ) as generation:
                 try:
-                    adapter = None if fail else adapter_for(settings)
+                    adapter = None if fail else _adapter_for(settings)
                     result = asyncio.run(
                         asyncio.wait_for(summarize_company(adapter, fail=fail), timeout=settings.timeout)
                     )

@@ -84,6 +84,7 @@ If you create another project in the dashboard, open **Project Settings → API 
 |       |-- application.py             Runs the task and handles the controlled failure
 |       |-- config.py                  Loads and validates settings for the summary
 |       |-- domain.py                  Defines the prompt and result contract
+|       |-- token_usage.py             Maps provider token usage for all three adapters
 |       |-- telemetry.py               Connects to Langfuse and checks trace storage
 |       |-- fixtures/                  Synthetic inputs shared by the examples
 |       |   `-- aster-v1.txt            Fictional Aster Devices company profile

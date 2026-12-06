@@ -4,6 +4,7 @@ import tempfile
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
 from src.summary.domain import INSTRUCTIONS, SOURCE, Summary
+from src.summary.token_usage import claude_token_counts
 
 
 class ClaudeSummarizer:
@@ -29,14 +30,9 @@ class ClaudeSummarizer:
                 if message.is_error or message.subtype != "success":
                     raise RuntimeError("Claude did not complete successfully")
 
-                # Map the main counts to Langfuse's names and keep provider-specific counts.
-                counts = {
-                    name: value for name, value in (message.usage or {}).items()
-                    if isinstance(value, int) and not isinstance(value, bool)
-                }
-                if "input_tokens" in counts:
-                    counts["input"] = counts.pop("input_tokens")
-                if "output_tokens" in counts:
-                    counts["output"] = counts.pop("output_tokens")
-                return Summary(text=message.result or "", usage=counts, cost_usd=message.total_cost_usd)
+                return Summary(
+                    text=message.result or "",
+                    usage=claude_token_counts(message.usage),
+                    cost_usd=message.total_cost_usd,
+                )
         raise RuntimeError("Claude returned no terminal ResultMessage")

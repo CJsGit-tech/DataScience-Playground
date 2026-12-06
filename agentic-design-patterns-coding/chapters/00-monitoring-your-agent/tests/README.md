@@ -19,8 +19,8 @@ The offline tests live in [test_summary.py](test_summary.py). The CLI calls [smo
 - `test_live_summary_requires_an_adapter` checks that starting a live summary without an adapter raises a clear error.
 - `test_result_retains_missing_usage` checks that a valid summary can have an empty usage dictionary and no reported cost.
 - `test_langgraph_node_records_non_overlapping_token_types` checks that the LangGraph node calls the model once and separates regular, cached, and reasoning tokens without double-counting. It also checks zero-valued categories and the case where usage is absent.
-- `test_agents_turn_limit_and_usage` checks the OpenAI Agents SDK’s one-turn limit, usage reporting, and disabled native tracing.
-- `test_claude_terminal_result_and_tool_scope` checks that the Claude Agent SDK preserves cache-read usage and runs with empty tool and settings-source lists.
+- `test_agents_turn_limit_and_usage` checks the OpenAI Agents SDK’s one-turn limit, disabled native tracing, and five non-overlapping token categories, including zeros.
+- `test_claude_terminal_result_and_tool_scope` checks that the Claude Agent SDK preserves separate cache counts and reported cost, and runs with empty tool and settings-source lists.
 - `test_claude_error_is_failure` checks that an SDK error becomes an application error.
 
 ### Telemetry redaction (`RedactionTests`)

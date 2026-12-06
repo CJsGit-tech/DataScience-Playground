@@ -7,12 +7,12 @@ from importlib.metadata import PackageNotFoundError, version
 from langfuse import Langfuse
 
 ROOT_OBSERVATION_NAME = "chapter00.summary"
-PACKAGES = ["langfuse", "langgraph", "openai-agents", "claude-agent-sdk", "openai"]
+SDK_PACKAGES = ["langfuse", "langgraph", "openai-agents", "claude-agent-sdk", "openai"]
 
 
-def versions() -> dict[str, str]:
+def sdk_versions() -> dict[str, str]:
     result = {}
-    for name in PACKAGES:
+    for name in SDK_PACKAGES:
         try:
             result[name] = version(name)
         except PackageNotFoundError:
@@ -20,29 +20,29 @@ def versions() -> dict[str, str]:
     return result
 
 
-def mask(*, data, **_kwargs):
+def _redact_credentials(*, data, **_kwargs):
     # This course sends a fixed fictional fixture. Also remove known credential values.
     credential_values = [
         value for name, value in os.environ.items()
         if any(word in name for word in ("KEY", "SECRET", "PASSWORD", "TOKEN")) and len(value) >= 8
     ]
 
-    def clean(value):
+    def redact_value(value):
         if isinstance(value, str):
             for secret in credential_values:
                 value = value.replace(secret, "[REDACTED]")
             return value
         if isinstance(value, dict):
-            return {k: clean(v) for k, v in value.items()}
+            return {key: redact_value(item) for key, item in value.items()}
         if isinstance(value, (tuple, list)):
-            return [clean(v) for v in value]
+            return [redact_value(item) for item in value]
         return value
 
-    return clean(data)
+    return redact_value(data)
 
 
-def client() -> Langfuse:
-    return Langfuse(mask=mask)
+def create_langfuse_client() -> Langfuse:
+    return Langfuse(mask=_redact_credentials)
 
 
 def wait_for_trace(

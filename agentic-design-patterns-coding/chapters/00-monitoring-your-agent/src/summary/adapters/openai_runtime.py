@@ -2,6 +2,7 @@
 from agents import Agent, Runner, RunConfig
 
 from src.summary.domain import INSTRUCTIONS, SOURCE, Summary
+from src.summary.token_usage import openai_token_counts
 
 
 class OpenAIAgentsSummarizer:
@@ -22,8 +23,7 @@ class OpenAIAgentsSummarizer:
             # Keep the chapter's Langfuse observations as the trace for this run.
             run_config=RunConfig(tracing_disabled=True),
         )
-        usage = result.context_wrapper.usage
         return Summary(
             text=str(result.final_output),
-            usage={"input": usage.input_tokens, "output": usage.output_tokens, "total": usage.total_tokens},
+            usage=openai_token_counts(result.context_wrapper.usage),
         )
