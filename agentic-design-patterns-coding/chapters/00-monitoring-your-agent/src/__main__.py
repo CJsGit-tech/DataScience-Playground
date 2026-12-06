@@ -2,19 +2,19 @@
 import argparse
 import sys
 
-from .summary.config import SettingsError
-from .summary.smoke_test import run
+from src.summary.config import SUPPORTED_RUNTIMES, SettingsError
+from tests.smoke_test import run
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Chapter 00 monitored SDK summaries")
     commands = parser.add_subparsers(dest="command", required=True)
-    smoke = commands.add_parser("run")
-    smoke.add_argument("runtime", choices=["langgraph", "openai", "claude"])
-    smoke.add_argument("--fail", action="store_true", help="Fail before calling a paid model")
-    args = parser.parse_args()
+    smoke = commands.add_parser("run", help="Run a summary and confirm its trace in Langfuse")
+    smoke.add_argument("runtime", choices=SUPPORTED_RUNTIMES, help="SDK to use for the summary")
+    smoke.add_argument("--fail", action="store_true", help="Trace a controlled failure without a model call")
+    arguments = parser.parse_args()
     try:
-        return run(args.runtime, fail=args.fail)
+        return run(arguments.runtime, fail=arguments.fail)
     except SettingsError as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2

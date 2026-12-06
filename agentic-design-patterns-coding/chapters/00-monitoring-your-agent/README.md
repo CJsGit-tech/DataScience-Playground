@@ -84,7 +84,6 @@ If you create another project in the dashboard, open **Project Settings → API 
 |       |-- application.py             Runs the task and handles the controlled failure
 |       |-- config.py                  Loads and validates settings for the summary
 |       |-- domain.py                  Defines the prompt and result contract
-|       |-- smoke_test.py              Runs the smoke test and waits for its trace
 |       |-- telemetry.py               Connects to Langfuse and checks trace storage
 |       |-- fixtures/                  Synthetic inputs shared by the examples
 |       |   `-- aster-v1.txt            Fictional Aster Devices company profile
@@ -93,7 +92,10 @@ If you create another project in the dashboard, open **Project Settings → API 
 |           |-- langgraph_runtime.py   Runs the LangGraph summary
 |           |-- openai_runtime.py      Runs the OpenAI Agents SDK summary
 |           `-- claude_runtime.py      Runs the Claude Agent SDK summary
-`-- tests/                             Offline tests with stub responses
+`-- tests/                             Offline checks and the live smoke test
+    |-- README.md                      What each test checks and how to run it
+    |-- __init__.py                    Marks the test package imported by the CLI
+    |-- smoke_test.py                  Runs a live summary and waits for its trace
     `-- test_summary.py                Checks the task, adapters, setup, and trace receipt
 ```
 
@@ -101,3 +103,5 @@ If you create another project in the dashboard, open **Project Settings → API 
 
 1. [001 · LangGraph Smoke Test](docs/001-smoke-test-langraph.md)
 2. [002 · Send Traces to the Right Langfuse Project](docs/002-langfuse-project-routing.md)
+
+[Chapter 00 test guide](tests/README.md)

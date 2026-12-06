@@ -16,6 +16,12 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ControlledFailure):
             await summarize_company(adapter, fail=True)
         adapter.summarize.assert_not_awaited()
+        with self.assertRaises(ControlledFailure):
+            await summarize_company(None, fail=True)
+
+    async def test_live_summary_requires_an_adapter(self):
+        with self.assertRaisesRegex(ValueError, "A runtime adapter is required"):
+            await summarize_company(None)
 
     async def test_result_retains_missing_usage(self):
         result = Summary("Aster makes sensors and monitoring software.")
@@ -126,14 +132,14 @@ class ConfigurationTests(unittest.TestCase):
         from contextlib import redirect_stderr
         from io import StringIO
         from src import __main__ as cli
-        from src.summary import config, smoke_test
+        from src.summary import config
 
         stderr = StringIO()
         with (
             patch.dict("os.environ", environment, clear=True),
             patch.object(config, "load_dotenv"),
             patch("sys.argv", ["src", "run", "langgraph"]),
-            patch.object(smoke_test, "client") as client,
+            patch("tests.smoke_test.client") as client,
             redirect_stderr(stderr),
         ):
             self.assertEqual(cli.main(), 2)
@@ -179,20 +185,22 @@ class ReceiptTests(unittest.TestCase):
     def run_smoke(self, client, clock=None):
         from contextlib import redirect_stderr, redirect_stdout
         from io import StringIO
-        from src.summary import smoke_test, telemetry
+        from src import __main__ as cli
+        from src.summary import telemetry
 
         settings = SimpleNamespace(runtime="langgraph", model="test", timeout=1, trace_timeout=1)
         adapter = SimpleNamespace(summarize=AsyncMock(return_value=Summary("Sensors and software.")))
         stdout, stderr = StringIO(), StringIO()
         with (
-            patch.object(smoke_test.Settings, "load", return_value=settings),
-            patch.object(smoke_test, "client", return_value=client),
-            patch.object(smoke_test, "adapter_for", return_value=adapter),
+            patch("sys.argv", ["src", "run", "langgraph"]),
+            patch("tests.smoke_test.Settings.load", return_value=settings),
+            patch("tests.smoke_test.client", return_value=client),
+            patch("tests.smoke_test.adapter_for", return_value=adapter),
             patch.object(telemetry, "time", Mock(monotonic=Mock(side_effect=clock, return_value=0))),
             redirect_stdout(stdout),
             redirect_stderr(stderr),
         ):
-            status = smoke_test.run("langgraph")
+            status = cli.main()
         return status, stdout.getvalue(), stderr.getvalue()
 
     def test_environment_initializer_is_private_and_never_overwrites(self):

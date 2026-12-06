@@ -104,6 +104,8 @@ python -m src run langgraph
 
 The command prints a one-sentence summary of Aster Devices and a trace ID. It then waits for Langfuse to store both observations. On success, it prints `Trace stored in Langfuse.` and a dashboard link. If storage cannot be confirmed within 30 seconds, it prints an error and exits with status 2. Check that the Langfuse worker is running and that the project keys in `.env` match the project. You can adjust the wait with `TRACE_TIMEOUT_SECONDS`.
 
+To follow the code, start at [the command-line entry point](../src/__main__.py), follow [the smoke-test workflow](../tests/smoke_test.py), and open [the LangGraph adapter](../src/summary/adapters/langgraph_runtime.py) to see the graph and model call.
+
 ## 6. Inspect the trace in the dashboard
 
 1. Open the **Chapter 00** project in Langfuse and select **Tracing**. In the **Filters** sidebar, expand **Is Root Observation**. Keep **True** checked and uncheck **False**. The table now shows one row per run.
@@ -145,6 +147,6 @@ An empty container list confirms the teardown. To return later, start at step 3 
 python -m unittest discover -s tests -v
 ```
 
-The tests cover the summary contract, SDK adapters with stub responses, confirmed trace receipt and timeout handling, and local configuration. Pull requests run these checks without credentials. The [manual smoke workflow](../../../../.github/workflows/agentic-chapter00-live.yml) starts its own Langfuse project and uses the repository’s `OPENAI_API_KEY` secret for a LangGraph run.
+Pull requests run these checks without credentials. The [test guide](../tests/README.md) explains what each check covers. The [manual smoke workflow](../../../../.github/workflows/agentic-chapter00-live.yml) starts its own Langfuse project and uses the repository’s `OPENAI_API_KEY` secret for a LangGraph run.
 
 [Source example](../../../../agentic-design-patterns/Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/README.md) · [Source lab](../../../../agentic-design-patterns/Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/docs/lab.md)

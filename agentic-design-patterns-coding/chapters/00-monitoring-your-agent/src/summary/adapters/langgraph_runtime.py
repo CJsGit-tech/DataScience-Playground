@@ -1,9 +1,12 @@
 """A LangGraph with one OpenAI Responses node."""
 from typing import TypedDict
+
 from langgraph.graph import END, START, StateGraph
 from openai import AsyncOpenAI
 from openai.types.responses import ResponseUsage
-from ..domain import PROMPT, Summary
+
+from src.summary.domain import PROMPT, Summary
+
 
 class State(TypedDict):
     # The graph carries the summary result from the node to the caller.
@@ -32,15 +35,18 @@ def _token_counts(usage: ResponseUsage | None) -> dict[str, int]:
 
 
 class LangGraphSummarizer:
-    def __init__(self, model: str):
+    def __init__(self, model: str) -> None:
         self.model = model
 
     async def summarize(self) -> Summary:
         async with AsyncOpenAI(timeout=45, max_retries=0) as client:
-            async def model_node(state: State) -> State:
+            async def model_node(_state: State) -> State:
                 # This lesson uses a fixed prompt, so the node needs no values from state.
                 response = await client.responses.create(
-                    model=self.model, input=PROMPT, max_output_tokens=256)
+                    model=self.model,
+                    input=PROMPT,
+                    max_output_tokens=256,
+                )
                 # LangGraph merges this update into the graph state.
                 return {
                     "result": Summary(
@@ -54,7 +60,7 @@ class LangGraphSummarizer:
             graph.add_node("summarize", model_node)
             graph.add_edge(START, "summarize")
             graph.add_edge("summarize", END)
-            # Compile the graph, then start it with empty state. The node fills in result.
-            state = await graph.compile().ainvoke({})
-
-            return state["result"]
+            compiled_graph = graph.compile()
+            # The node fills in result using the fixed prompt.
+            final_state = await compiled_graph.ainvoke({})
+            return final_state["result"]

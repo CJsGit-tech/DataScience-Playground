@@ -1,11 +1,14 @@
-"""Manual tracing avoids duplicate automatic SDK observations."""
+"""Set up Langfuse and verify that a summary trace is stored."""
 import math
 import os
 import time
-from importlib.metadata import version, PackageNotFoundError
+from importlib.metadata import PackageNotFoundError, version
+
 from langfuse import Langfuse
 
+ROOT_OBSERVATION_NAME = "chapter00.summary"
 PACKAGES = ["langfuse", "langgraph", "openai-agents", "claude-agent-sdk", "openai"]
+
 
 def versions() -> dict[str, str]:
     result = {}
@@ -16,13 +19,17 @@ def versions() -> dict[str, str]:
             result[name] = "not-installed"
     return result
 
-def mask(*, data, **kwargs):
+
+def mask(*, data, **_kwargs):
     # This course sends a fixed fictional fixture. Also remove known credential values.
-    secrets = [v for k, v in os.environ.items()
-               if any(word in k for word in ("KEY", "SECRET", "PASSWORD", "TOKEN")) and len(v) >= 8]
+    credential_values = [
+        value for name, value in os.environ.items()
+        if any(word in name for word in ("KEY", "SECRET", "PASSWORD", "TOKEN")) and len(value) >= 8
+    ]
+
     def clean(value):
         if isinstance(value, str):
-            for secret in secrets:
+            for secret in credential_values:
                 value = value.replace(secret, "[REDACTED]")
             return value
         if isinstance(value, dict):
@@ -30,34 +37,41 @@ def mask(*, data, **kwargs):
         if isinstance(value, (tuple, list)):
             return [clean(v) for v in value]
         return value
+
     return clean(data)
+
 
 def client() -> Langfuse:
     return Langfuse(mask=mask)
 
 
 def wait_for_trace(
-    lf: Langfuse, trace_id: str, runtime_observation: str, timeout: float
+    langfuse: Langfuse, trace_id: str, runtime_observation: str, timeout: float
 ) -> None:
     """Wait for the root and its SDK call to be readable from storage."""
     deadline = time.monotonic() + timeout
     last_api_error = None
     while (remaining := deadline - time.monotonic()) > 0:
         try:
-            observations = lf.api.observations.get_many(
+            observations = langfuse.api.observations.get_many(
                 trace_id=trace_id,
                 fields="core,basic",
                 limit=100,
-                request_options={"timeout_in_seconds": min(math.ceil(remaining), 3), "max_retries": 0},
+                request_options={
+                    "timeout_in_seconds": min(math.ceil(remaining), 3),
+                    "max_retries": 0,
+                },
             )
         except Exception as exc:
             last_api_error = type(exc).__name__
         else:
             last_api_error = None
             rows = observations.data or []
-            roots = {row.id for row in rows if row.name == "chapter00.summary"}
-            if any(row.name == runtime_observation and row.parent_observation_id in roots
-                   for row in rows):
+            root_ids = {row.id for row in rows if row.name == ROOT_OBSERVATION_NAME}
+            if any(
+                row.name == runtime_observation and row.parent_observation_id in root_ids
+                for row in rows
+            ):
                 return
 
         remaining = deadline - time.monotonic()

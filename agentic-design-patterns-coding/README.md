@@ -64,6 +64,13 @@ agentic-design-patterns-coding/
     and report uncertainty when evidence is incomplete.
 ```
 
+## Writing Code for Students and Coding Agents
+
+- **Organize code by feature.** Keep the workflow and its adapters together. Use names that tell readers what a file does, such as `summary/telemetry.py`.
+- **Make dependencies easy to find.** Prefer absolute imports across folders. Use a short relative import such as `from .domain import Summary` when both modules sit in the same folder.
+- **Make behavior easy to follow.** Use clear names for inputs, results, and errors. Add comments where the code depends on a decision that would be hard to infer, such as subtracting cached tokens before logging usage.
+- **Give readers a starting point.** In each chapter guide, link to the file that starts the feature and include the command that runs it. Keep the documented commands and paths in sync with the code.
+
 ## Tools and Packages
 
 - **LangGraph** — Build and orchestrate agent workflows.

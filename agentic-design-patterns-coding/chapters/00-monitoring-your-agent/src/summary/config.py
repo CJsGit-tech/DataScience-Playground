@@ -3,9 +3,11 @@ import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
+SUPPORTED_RUNTIMES = ("langgraph", "openai", "claude")
 
 
 class SettingsError(ValueError):
@@ -32,10 +34,19 @@ class Settings:
 
     @classmethod
     def load(cls, runtime: str, live: bool = True) -> "Settings":
+        if runtime not in SUPPORTED_RUNTIMES:
+            raise SettingsError(f"Choose a supported runtime ({', '.join(SUPPORTED_RUNTIMES)}).")
+
+        # A run-specific shell override can select a different project or model.
         load_dotenv(ROOT / ".env", override=False)
+        if runtime == "claude":
+            provider_key_name, model_name = "ANTHROPIC_API_KEY", "CLAUDE_MODEL"
+        else:
+            provider_key_name, model_name = "OPENAI_API_KEY", "OPENAI_MODEL"
+
         required = ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"]
         if live:
-            required += ["ANTHROPIC_API_KEY", "CLAUDE_MODEL"] if runtime == "claude" else ["OPENAI_API_KEY", "OPENAI_MODEL"]
+            required.extend((provider_key_name, model_name))
         missing = [name for name in required if not os.getenv(name, "").strip()]
         if missing:
             raise SettingsError(
@@ -43,5 +54,5 @@ class Settings:
             )
         timeout = _read_timeout("RUN_TIMEOUT_SECONDS", "90")
         trace_timeout = _read_timeout("TRACE_TIMEOUT_SECONDS", "30")
-        model = os.getenv("CLAUDE_MODEL" if runtime == "claude" else "OPENAI_MODEL") or "not-called"
+        model = os.getenv(model_name) or "not-called"
         return cls(runtime, model, timeout, trace_timeout)
