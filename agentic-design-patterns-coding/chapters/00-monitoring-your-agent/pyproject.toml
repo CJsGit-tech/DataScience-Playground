@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agentic-design-patterns-coding-chapter00"
 version = "0.1.0"
-description = "Langfuse monitoring and three SDK smoke tests"
+description = "Langfuse monitoring with LangGraph and two model providers"
 requires-python = ">=3.12"
 dynamic = ["dependencies"]
 

@@ -10,21 +10,14 @@ from src.summary.telemetry import ROOT_OBSERVATION_NAME, create_langfuse_client,
 
 
 def _adapter_for(settings: Settings) -> Summarizer:
-    # Import just the selected SDK so each runtime can run on its own.
-    if settings.runtime == "langgraph":
-        from src.summary.adapters.langgraph_runtime import LangGraphSummarizer
-        return LangGraphSummarizer(settings.model)
-    if settings.runtime == "openai":
-        from src.summary.adapters.openai_runtime import OpenAIAgentsSummarizer
-        return OpenAIAgentsSummarizer(settings.model)
-    from src.summary.adapters.claude_runtime import ClaudeSummarizer
-    return ClaudeSummarizer(settings.model)
+    from src.summary.adapters.langgraph_runtime import LangGraphSummarizer
+    return LangGraphSummarizer(settings.model, settings.provider)
 
 
-def run(runtime: str, *, fail: bool = False) -> int:
-    settings = Settings.load(runtime, live=not fail)
+def run(provider: str | None = None, *, fail: bool = False) -> int:
+    settings = Settings.load(provider, live=not fail)
     langfuse = create_langfuse_client()
-    child_observation_name = f"{settings.runtime}.runtime-call"
+    child_observation_name = "langgraph.runtime-call"
     result = None
     run_error = None
     try:
@@ -34,7 +27,8 @@ def run(runtime: str, *, fail: bool = False) -> int:
             input=PROMPT,
             metadata={
                 "run_id": str(uuid.uuid4()),
-                "runtime": settings.runtime,
+                "runtime": "langgraph",
+                "provider": settings.provider,
                 "model": settings.model,
                 "fixture_version": FIXTURE_VERSION,
                 "versions": sdk_versions(),

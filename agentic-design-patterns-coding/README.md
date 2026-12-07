@@ -4,15 +4,15 @@ Work through agentic design patterns with Codex and build toward a company and i
 
 ## Course Structure
 
-Start with [Chapter 00 · Monitoring Your Agent](chapters/00-monitoring-your-agent/README.md). Set up Langfuse, verify a LangGraph trace, then compare it with traces from the OpenAI Agents SDK and Claude Agent SDK.
+Start with [Chapter 00 · Monitoring Your Agent](chapters/00-monitoring-your-agent/README.md). Set up Langfuse and run the same LangGraph workflow with OpenAI or Anthropic models.
 
-This directory contains the lessons, runnable code, and tests we build with Codex. The [source course roadmap](../agentic-design-patterns/ROADMAP.md) provides examples for the chapters ahead.
+This directory contains the lessons, runnable code, and tests we build with Codex. The course outline below provides the direction for later chapters.
 
 ```
 agentic-design-patterns-coding/
 ├── Foundation
-│   └── 00 Langfuse Monitoring and SDK Smoke Tests
-│       Trace a first run in LangGraph and both agent SDKs.
+│   └── 00 Langfuse Monitoring and LangGraph Smoke Tests
+│       Trace a LangGraph run with either model provider.
 ├── Fundamental Patterns
 │   ├── 01 Prompt Chaining
 │   │   Split a research request into steps that pass structured results.
@@ -75,14 +75,13 @@ agentic-design-patterns-coding/
 
 - **LangGraph** — Build and orchestrate agent workflows.
 - **Langfuse** — Trace and evaluate agent runs.
-- **OpenAI Agents SDK** — Build agent examples with OpenAI.
-- **Claude Agent SDK** — Build agent examples with Claude.
+- **OpenAI and Anthropic model clients** — Call either provider from the same LangGraph workflow.
 - **FastAPI** — Host the custom tools we build as HTTP endpoints.
 - **FastMCP** — Expose tools through the Model Context Protocol (MCP).
 
 ## CI/CD and Test Scripts
 
-Each chapter will pair its agent feature with runnable tests. Chapter 00 already has offline tests and SDK smoke-test commands. The remaining chapters will add executable tests as we implement them.
+Each chapter will pair its agent feature with runnable tests. Chapter 00 already has offline tests and LangGraph smoke-test commands. The remaining chapters will add executable tests as we implement them.
 
 ### Workflow for Each Chapter
 
@@ -90,7 +89,7 @@ Each chapter will pair its agent feature with runnable tests. Chapter 00 already
 flowchart TD
     A["1. Define what we will build"]
     B["2. Sketch the high-level architecture"]
-    C["3. Choose the SDK"]
+    C["3. Choose the model provider"]
     D["4. Plan and write the features and tests"]
     E["Run CI checks and review test results"]
     F["5. Document what we learned"]

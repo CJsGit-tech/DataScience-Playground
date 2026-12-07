@@ -7,7 +7,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 CHAPTER_DIR = Path(__file__).resolve().parents[2]
-SUPPORTED_RUNTIMES = ("langgraph", "openai", "claude")
+SUPPORTED_PROVIDERS = ("openai", "anthropic")
 
 
 class SettingsError(ValueError):
@@ -27,32 +27,36 @@ def _read_timeout(name: str, default: str) -> float:
 
 @dataclass(frozen=True)
 class Settings:
-    runtime: str
+    provider: str
     model: str
     timeout: float
     trace_timeout: float
 
     @classmethod
-    def load(cls, runtime: str, live: bool = True) -> "Settings":
-        if runtime not in SUPPORTED_RUNTIMES:
-            raise SettingsError(f"Choose a supported runtime ({', '.join(SUPPORTED_RUNTIMES)}).")
-
+    def load(cls, provider: str | None = None, live: bool = True) -> "Settings":
         # A run-specific shell override can select a different project or model.
         load_dotenv(CHAPTER_DIR / ".env", override=False)
-        if runtime == "claude":
-            provider_key_name, model_setting_name = "ANTHROPIC_API_KEY", "CLAUDE_MODEL"
+        provider = provider if provider is not None else os.getenv("MODEL_PROVIDER", "openai")
+        if provider not in SUPPORTED_PROVIDERS:
+            raise SettingsError(f"Choose a supported provider ({', '.join(SUPPORTED_PROVIDERS)}).")
+        if provider == "anthropic":
+            provider_key_name, model_setting_name = "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"
         else:
             provider_key_name, model_setting_name = "OPENAI_API_KEY", "OPENAI_MODEL"
 
         required = ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"]
         if live:
             required.extend((provider_key_name, model_setting_name))
-        missing = [name for name in required if not os.getenv(name, "").strip()]
+        model = os.getenv(model_setting_name, "").strip()
+        if provider == "anthropic" and not model:
+            model = os.getenv("CLAUDE_MODEL", "").strip()
+        missing = [name for name in required if not (model if name == model_setting_name else os.getenv(name, "").strip())]
         if missing:
             raise SettingsError(
                 f"Missing settings: {', '.join(missing)}. Set them in .env or your shell environment."
             )
         timeout = _read_timeout("RUN_TIMEOUT_SECONDS", "90")
         trace_timeout = _read_timeout("TRACE_TIMEOUT_SECONDS", "30")
-        model = os.getenv(model_setting_name) or "not-called"
-        return cls(runtime, model, timeout, trace_timeout)
+        # Keep existing local .env files using CLAUDE_MODEL working.
+        model = model or "not-called"
+        return cls(provider, model, timeout, trace_timeout)

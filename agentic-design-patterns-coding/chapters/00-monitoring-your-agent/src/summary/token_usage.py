@@ -31,15 +31,13 @@ def openai_token_counts(usage: TokenTotals | None) -> dict[str, int]:
     }
 
 
-def claude_token_counts(usage: dict | None) -> dict[str, int]:
-    """Preserve Claude's separate cache counts and map input and output names."""
-    counts = {
-        name: value for name, value in (usage or {}).items()
-        if isinstance(value, int) and not isinstance(value, bool)
+def anthropic_token_counts(usage: TokenTotals | None) -> dict[str, int]:
+    """Anthropic reports ordinary input separately from cache reads and writes."""
+    if usage is None:
+        return {}
+    return {
+        "input": usage.input_tokens,
+        "input_cached_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
+        "input_cache_write_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
+        "output": usage.output_tokens,
     }
-    # Claude's ordinary input count already excludes cache reads and writes.
-    if "input_tokens" in counts:
-        counts["input"] = counts.pop("input_tokens")
-    if "output_tokens" in counts:
-        counts["output"] = counts.pop("output_tokens")
-    return counts

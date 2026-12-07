@@ -2,7 +2,7 @@
 
 ## Objective Of The Lesson
 
-Set up Langfuse with Docker Compose, sign in to the Chapter 00 project, and run a LangGraph smoke test against a fictional company profile. Verify that Langfuse stored the root run and SDK call, then tear down the stack while keeping its data. Later exercises use the same profile with the OpenAI Agents SDK and Claude Agent SDK so you can compare their traces.
+Set up Langfuse with Docker Compose, sign in to the Chapter 00 project, and run a LangGraph smoke test against a fictional company profile. Verify that Langfuse stored the root run and SDK call, then tear down the stack while keeping its data. Use `--provider openai` or `--provider anthropic` to run the same graph with either model provider.
 
 ## Langfuse architecture
 
@@ -13,7 +13,7 @@ flowchart LR
         Browser["Browser<br/>Langfuse dashboard"]
     end
 
-    OpenAI["OpenAI API"]
+    OpenAI["OpenAI or Anthropic API"]
 
     subgraph Docker["Docker Compose · agentic-coding-chapter00"]
         Web["Langfuse Web<br/>UI and API"]
@@ -51,7 +51,7 @@ flowchart LR
 
 **Color key** — Blue for the browser, green for application code and services, amber for storage, cyan for the queue, and violet for the external model provider.
 
-OpenAI returns the summary to the smoke test. Langfuse processes the trace in the background and stores its observations in ClickHouse. The smoke test polls Langfuse Web until it can read both `chapter00.summary` and its child `langgraph.runtime-call`. [Chapter 00 Compose file](compose.yaml) · [Langfuse architecture](https://langfuse.com/self-hosting#architecture)
+The selected provider returns the summary to the smoke test. Langfuse processes the trace in the background and stores its observations in ClickHouse. The smoke test polls Langfuse Web until it can read both `chapter00.summary` and its child `langgraph.runtime-call`. [Chapter 00 Compose file](compose.yaml) · [Langfuse architecture](https://langfuse.com/self-hosting#architecture)
 
 ### First-start account and project
 
@@ -84,15 +84,13 @@ If you create another project in the dashboard, open **Project Settings → API 
 |       |-- application.py             Runs the task and handles the controlled failure
 |       |-- config.py                  Loads and validates settings for the summary
 |       |-- domain.py                  Defines the prompt and result contract
-|       |-- token_usage.py             Maps provider token usage for all three adapters
+|       |-- token_usage.py             Maps provider token usage for both providers
 |       |-- telemetry.py               Connects to Langfuse and checks trace storage
 |       |-- fixtures/                  Synthetic inputs shared by the examples
 |       |   `-- aster-v1.txt            Fictional Aster Devices company profile
-|       `-- adapters/                  Connects the same task to different SDKs
+|       `-- adapters/                  Runs one graph with either model provider
 |           |-- __init__.py            Marks the adapters package
-|           |-- langgraph_runtime.py   Runs the LangGraph summary
-|           |-- openai_runtime.py      Runs the OpenAI Agents SDK summary
-|           `-- claude_runtime.py      Runs the Claude Agent SDK summary
+|           |-- langgraph_runtime.py   Runs the graph with OpenAI or Anthropic
 `-- tests/                             Offline checks and the live smoke test
     |-- README.md                      What each test checks and how to run it
     |-- __init__.py                    Marks the test package imported by the CLI
@@ -106,3 +104,14 @@ If you create another project in the dashboard, open **Project Settings → API 
 2. [002 · Send Traces to the Right Langfuse Project](docs/002-langfuse-project-routing.md)
 
 [Chapter 00 test guide](tests/README.md)
+
+## Switch model providers
+
+Refresh dependencies with `python -m pip install -e .`. Configure `OPENAI_API_KEY` and `OPENAI_MODEL` for OpenAI, or `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` for Anthropic. Then run:
+
+```sh
+python -m src run langgraph --provider openai
+python -m src run langgraph --provider anthropic
+```
+
+`MODEL_PROVIDER` sets the default provider; without it, OpenAI remains the default. The CLI flag overrides that default. Existing `CLAUDE_MODEL` settings remain a fallback for `ANTHROPIC_MODEL`. The former `run openai` and `run claude` runtime commands are replaced by these provider selections.
