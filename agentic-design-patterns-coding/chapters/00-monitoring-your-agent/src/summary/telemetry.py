@@ -7,7 +7,7 @@ from importlib.metadata import PackageNotFoundError, version
 from langfuse import Langfuse
 
 ROOT_OBSERVATION_NAME = "chapter00.summary"
-SDK_PACKAGES = ["langfuse", "langgraph", "openai-agents", "claude-agent-sdk", "openai"]
+SDK_PACKAGES = ["langfuse", "langgraph", "openai", "anthropic"]
 
 
 def sdk_versions() -> dict[str, str]:

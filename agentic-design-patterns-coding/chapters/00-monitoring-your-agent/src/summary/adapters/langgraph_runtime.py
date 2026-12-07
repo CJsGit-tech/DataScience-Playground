@@ -1,11 +1,12 @@
-"""A LangGraph with one OpenAI Responses node."""
+"""One LangGraph workflow with selectable OpenAI or Anthropic models."""
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from openai import AsyncOpenAI
+from anthropic import AsyncAnthropic
 
 from src.summary.domain import PROMPT, Summary
-from src.summary.token_usage import openai_token_counts
+from src.summary.token_usage import openai_token_counts, anthropic_token_counts
 
 
 class SummaryState(TypedDict):
@@ -14,25 +15,31 @@ class SummaryState(TypedDict):
 
 
 class LangGraphSummarizer:
-    def __init__(self, model: str) -> None:
+    def __init__(self, model: str, provider: str = "openai") -> None:
+        if provider not in ("openai", "anthropic"):
+            raise ValueError("Unsupported model provider")
         self.model = model
+        self.provider = provider
 
     async def summarize(self) -> Summary:
-        async with AsyncOpenAI(timeout=45, max_retries=0) as client:
+        client_class = AsyncOpenAI if self.provider == "openai" else AsyncAnthropic
+        async with client_class(timeout=45, max_retries=0) as client:
             async def model_node(_state: SummaryState) -> SummaryState:
                 # This lesson uses a fixed prompt, so the node needs no values from state.
-                response = await client.responses.create(
-                    model=self.model,
-                    input=PROMPT,
-                    max_output_tokens=256,
-                )
-                # LangGraph merges this update into the graph state.
-                return {
-                    "result": Summary(
-                        text=response.output_text,
-                        usage=openai_token_counts(response.usage),
+                if self.provider == "openai":
+                    response = await client.responses.create(
+                        model=self.model, input=PROMPT, max_output_tokens=256,
                     )
-                }
+                    result = Summary(response.output_text, openai_token_counts(response.usage))
+                else:
+                    response = await client.messages.create(
+                        model=self.model,
+                        messages=[{"role": "user", "content": PROMPT}],
+                        max_tokens=256,
+                    )
+                    text = "".join(block.text for block in response.content if block.type == "text")
+                    result = Summary(text, anthropic_token_counts(response.usage))
+                return {"result": result}
 
             # Register the function and wire the path START -> summarize -> END.
             graph = StateGraph(SummaryState)

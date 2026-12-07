@@ -62,62 +62,39 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result.usage, expected)
                 client.responses.create.assert_awaited_once()
 
-    async def test_agents_turn_limit_and_usage(self):
-        from agents.usage import Usage
-        from openai.types.responses.response_usage import InputTokensDetails, OutputTokensDetails
-        from src.summary.adapters import openai_runtime as module
+    async def test_anthropic_uses_same_graph_and_preserves_cache_usage(self):
+        from src.summary.adapters import langgraph_runtime as module
+        client, manager = AsyncMock(), AsyncMock()
+        manager.__aenter__.return_value = client
+        for usage, expected in (
+            (SimpleNamespace(input_tokens=20, output_tokens=4,
+                             cache_read_input_tokens=3, cache_creation_input_tokens=2),
+             {"input": 20, "output": 4, "input_cached_tokens": 3, "input_cache_write_tokens": 2}),
+            (None, {}),
+        ):
+            client.messages.create.reset_mock()
+            client.messages.create.return_value = SimpleNamespace(
+                content=[SimpleNamespace(type="thinking"),
+                         SimpleNamespace(type="text", text="Sensors and software.")], usage=usage)
+            with patch.object(module, "AsyncAnthropic", return_value=manager), patch.object(module, "AsyncOpenAI") as other:
+                result = await module.LangGraphSummarizer("test-model", "anthropic").summarize()
+            self.assertEqual(result.text, "Sensors and software.")
+            self.assertEqual(result.usage, expected)
+            self.assertIsNone(result.cost_usd)
+            client.messages.create.assert_awaited_once()
+            self.assertEqual(client.messages.create.call_args.kwargs["model"], "test-model")
+            other.assert_not_called()
 
-        for cached_input, cache_write, reasoning in ((5, 3, 2), (0, 0, 0)):
-            with self.subTest(cached_input=cached_input, cache_write=cache_write, reasoning=reasoning):
-                usage = Usage(
-                    input_tokens=20, output_tokens=8, total_tokens=28,
-                    input_tokens_details=InputTokensDetails(
-                        cached_tokens=cached_input, cache_write_tokens=cache_write,
-                    ),
-                    output_tokens_details=OutputTokensDetails(reasoning_tokens=reasoning),
-                )
-                fake = SimpleNamespace(
-                    final_output="Sensors and software.", context_wrapper=SimpleNamespace(usage=usage),
-                )
-                with patch.object(module.Runner, "run", AsyncMock(return_value=fake)) as run:
-                    result = await module.OpenAIAgentsSummarizer("test-model").summarize()
-                self.assertEqual(result.usage, {
-                    "input": 20 - cached_input - cache_write,
-                    "input_cached_tokens": cached_input,
-                    "input_cache_write_tokens": cache_write,
-                    "output": 8 - reasoning,
-                    "output_reasoning_tokens": reasoning,
-                })
-                self.assertEqual(run.call_args.kwargs["max_turns"], 1)
-                self.assertTrue(run.call_args.kwargs["run_config"].tracing_disabled)
+    async def test_provider_failure_propagates(self):
+        from src.summary.adapters import langgraph_runtime as module
+        for provider, factory, endpoint in (("openai", "AsyncOpenAI", "responses"), ("anthropic", "AsyncAnthropic", "messages")):
+            client, manager = AsyncMock(), AsyncMock()
+            manager.__aenter__.return_value = client
+            getattr(client, endpoint).create.side_effect = RuntimeError("provider unavailable")
+            with patch.object(module, factory, return_value=manager):
+                with self.assertRaises(RuntimeError):
+                    await module.LangGraphSummarizer("test-model", provider).summarize()
 
-    async def test_claude_terminal_result_and_tool_scope(self):
-        from src.summary.adapters import claude_runtime as module
-        result = module.ResultMessage(subtype="success", duration_ms=1,
-            duration_api_ms=1, is_error=False, num_turns=1, session_id="test",
-            result="Sensors and software.", total_cost_usd=0.001, usage={"input_tokens": 20,
-            "output_tokens": 4, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 0})
-        captured = {}
-        async def query(**kwargs):
-            captured.update(kwargs)
-            yield result
-        with patch.object(module, "query", query):
-            summary = await module.ClaudeSummarizer("test-model").summarize()
-        self.assertEqual(summary.usage, {
-            "input": 20, "output": 4, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 0,
-        })
-        self.assertEqual(summary.cost_usd, 0.001)
-        self.assertEqual(captured["options"].tools, [])
-        self.assertEqual(captured["options"].setting_sources, [])
-
-    async def test_claude_error_is_failure(self):
-        from src.summary.adapters import claude_runtime as module
-        async def query(**kwargs):
-            yield module.ResultMessage(subtype="error_max_turns", duration_ms=1,
-                duration_api_ms=1, is_error=True, num_turns=1, session_id="test")
-        with patch.object(module, "query", query):
-            with self.assertRaises(RuntimeError):
-                await module.ClaudeSummarizer("test-model").summarize()
 
 class RedactionTests(unittest.TestCase):
     def test_nested_known_secret_is_removed(self):
@@ -127,6 +104,25 @@ class RedactionTests(unittest.TestCase):
                              {"nested": ["[REDACTED]"]})
 
 class ConfigurationTests(unittest.TestCase):
+    def test_provider_selection_and_required_credentials(self):
+        from src.summary import config
+        base = {"LANGFUSE_BASE_URL": "http://localhost:3100", "LANGFUSE_PUBLIC_KEY": "test-public", "LANGFUSE_SECRET_KEY": "test-secret"}
+        with patch.object(config, "load_dotenv"):
+            for provider, key, model in (("openai", "OPENAI_API_KEY", "OPENAI_MODEL"), ("anthropic", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL")):
+                with patch.dict("os.environ", {**base, "MODEL_PROVIDER": provider, key: "test-key", model: "test-model"}, clear=True):
+                    self.assertEqual(config.Settings.load().provider, provider)
+                    self.assertEqual(config.Settings.load().model, "test-model")
+                with patch.dict("os.environ", base, clear=True):
+                    with self.assertRaisesRegex(config.SettingsError, key):
+                        config.Settings.load(provider)
+                    self.assertEqual(config.Settings.load(provider, live=False).model, "not-called")
+            with patch.dict("os.environ", {**base, "MODEL_PROVIDER": "invalid", "ANTHROPIC_API_KEY": "test-key", "CLAUDE_MODEL": "legacy"}, clear=True):
+                with self.assertRaisesRegex(config.SettingsError, "supported provider"):
+                    config.Settings.load()
+                self.assertEqual(config.Settings.load("anthropic").model, "legacy")
+            with patch.dict("os.environ", {**base, "ANTHROPIC_API_KEY": "test-key", "CLAUDE_MODEL": "legacy", "ANTHROPIC_MODEL": "new"}, clear=True):
+                self.assertEqual(config.Settings.load("anthropic").model, "new")
+
     def test_cli_names_missing_settings(self):
         error = self._configuration_error({"LANGFUSE_BASE_URL": "http://localhost:3100"})
         self.assertIn(
@@ -209,7 +205,7 @@ class ReceiptTests(unittest.TestCase):
         from src import __main__ as cli
         from src.summary import telemetry
 
-        settings = SimpleNamespace(runtime="langgraph", model="test", timeout=1, trace_timeout=1)
+        settings = SimpleNamespace(provider="openai", model="test", timeout=1, trace_timeout=1)
         adapter = SimpleNamespace(summarize=AsyncMock(return_value=Summary("Sensors and software.")))
         stdout, stderr = StringIO(), StringIO()
         with (

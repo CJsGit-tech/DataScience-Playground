@@ -13,7 +13,7 @@ flowchart LR
         Browser["Browser<br/>Langfuse dashboard"]
     end
 
-    OpenAI["OpenAI API"]
+    OpenAI["OpenAI or Anthropic API"]
 
     subgraph Docker["Docker Compose · agentic-coding-chapter00"]
         Web["Langfuse Web<br/>UI and API"]
@@ -51,7 +51,7 @@ flowchart LR
 
 **Color key** — Blue for the browser, green for application code and services, amber for storage, cyan for the queue, and violet for the external model provider.
 
-OpenAI returns the summary to the smoke test. Langfuse processes the trace in the background and stores its observations in ClickHouse. The smoke test polls Langfuse Web until it can read both `chapter00.summary` and its child `langgraph.runtime-call`. [Chapter 00 Compose file](../compose.yaml) · [Langfuse architecture](https://langfuse.com/self-hosting#architecture)
+The selected provider returns the summary to the smoke test. Langfuse processes the trace in the background and stores its observations in ClickHouse. The smoke test polls Langfuse Web until it can read both `chapter00.summary` and its child `langgraph.runtime-call`. [Chapter 00 Compose file](../compose.yaml) · [Langfuse architecture](https://langfuse.com/self-hosting#architecture)
 
 ## 1. Open the Chapter 00 workspace
 
@@ -96,7 +96,7 @@ curl --fail http://localhost:3100/api/public/health
 
 ## 5. Run the LangGraph smoke test
 
-In the chapter’s `.env`, set `OPENAI_API_KEY` to your existing key and `OPENAI_MODEL` to a model available to your account. If these are already set in your terminal environment, the runner uses those values first. Run the following command with `.venv` active.
+The default provider is OpenAI. In the chapter’s `.env`, set `OPENAI_API_KEY` to your existing key and `OPENAI_MODEL` to a model available to your account. If these are already set in your terminal environment, the runner uses those values first. Run the following command with `.venv` active.
 
 ```sh
 python -m src run langgraph
@@ -137,8 +137,8 @@ An empty container list confirms the teardown. To return later, start at step 3 
 
 ## Next sessions
 
-1. Run `python -m src run openai` with the same OpenAI configuration. Open its dashboard link and compare the trace with LangGraph’s.
-2. Set `ANTHROPIC_API_KEY` and `CLAUDE_MODEL` for your account. Run `python -m src run claude` and inspect the two observations in the dashboard.
+1. Run `python -m src run langgraph --provider openai` with your OpenAI configuration.
+2. Set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` in `.env`. Run `python -m src run langgraph --provider anthropic` and compare the traces. Both runs use the same graph and observation names; trace metadata records the provider.
 3. Run `python -m src run langgraph --fail`. This triggers an application error before calling the model. After Langfuse confirms receipt, the command exits with status 1. Open the dashboard link and check that the root and child show an error.
 
 ## Offline checks
@@ -149,4 +149,9 @@ python -m unittest discover -s tests -v
 
 Pull requests run these checks without credentials. The [test guide](../tests/README.md) explains what each check covers. The [manual smoke workflow](../../../../.github/workflows/agentic-chapter00-live.yml) starts its own Langfuse project and uses the repository’s `OPENAI_API_KEY` secret for a LangGraph run.
 
-[Source example](../../../../agentic-design-patterns/Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/README.md) · [Source lab](../../../../agentic-design-patterns/Chapters-00-Langfuse-Monitoring-and-SDK-Smoke-Tests/docs/lab.md)
+
+## Provider selection
+
+`MODEL_PROVIDER=openai` is the default. Set `MODEL_PROVIDER=anthropic` in `.env` to change it, or pass `--provider openai|anthropic` for one run. The CLI flag wins over the environment setting. Only the selected provider needs credentials. Anthropic uses `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`; existing `CLAUDE_MODEL` values remain a fallback when `ANTHROPIC_MODEL` is empty. Shell settings override `.env`.
+
+LangGraph remains the only workflow runtime. It calls the providers through their model clients, including the [Anthropic Messages API](https://platform.claude.com/docs/en/api/python/messages/create), without either provider’s agent SDK. After pulling this change, run `python -m pip install -e .` again to refresh dependencies.

@@ -2,8 +2,16 @@ name: Agentic Chapter 00 live smoke test
 on:
   workflow_dispatch:
     inputs:
-      openai_model:
-        description: OpenAI model available to the repository credential
+      provider:
+        description: Model provider for the LangGraph workflow
+        required: true
+        type: choice
+        default: openai
+        options:
+          - openai
+          - anthropic
+      model:
+        description: Model ID available to the selected provider credential
         required: true
         type: string
 permissions:
@@ -29,7 +37,10 @@ jobs:
       - name: Verify a stored LangGraph trace
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ inputs.openai_model }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL_PROVIDER: ${{ inputs.provider }}
+          OPENAI_MODEL: ${{ inputs.model }}
+          ANTHROPIC_MODEL: ${{ inputs.model }}
         run: |
           set -o pipefail
           python -m src run langgraph | tee "$RUNNER_TEMP/langgraph-smoke.log"
