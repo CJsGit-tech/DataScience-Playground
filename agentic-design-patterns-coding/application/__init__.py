@@ -1,0 +1,1 @@
+"""Shared AIoT application features."""

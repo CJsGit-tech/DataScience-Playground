@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: agentic-design-patterns-coding/chapters/00-monitoring-your-agent
+        working-directory: agentic-design-patterns-coding/monitoring
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

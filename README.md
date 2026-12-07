@@ -4,6 +4,7 @@
 
 | 專案 | 資料夾 | 內容 |
 |---|---|---|
+| **AIoT with Agents** | [`agentic-design-patterns-coding/`](agentic-design-patterns-coding/README.md) | OEM/ODM 工廠 Agent 課程, 從 Langfuse 監控開始, 逐步建立共用應用程式 |
 | **圖像分割與眼距量測** | [`image-segmentation/`](image-segmentation/README.md) | 在 COCO 圖片中分割貓、狗及其眼睛, 並量測每隻動物的雙眼距離, 以及兩隻動物之間的右眼距離 |
 | **即時資料分析與監控系統** | [`monitoring-application/`](monitoring-application/README.md) | 由 FastAPI 後端、Streamlit 前端與 MariaDB 資料庫組成, 以 Docker Compose 部署 |
 

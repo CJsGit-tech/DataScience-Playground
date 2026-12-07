@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: agentic-design-patterns-coding/chapters/00-monitoring-your-agent
+        working-directory: agentic-design-patterns-coding/monitoring
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,7 +43,7 @@ jobs:
           ANTHROPIC_MODEL: ${{ inputs.model }}
         run: |
           set -o pipefail
-          python -m src run langgraph | tee "$RUNNER_TEMP/langgraph-smoke.log"
+          python -m monitoring.examples run langgraph | tee "$RUNNER_TEMP/langgraph-smoke.log"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
