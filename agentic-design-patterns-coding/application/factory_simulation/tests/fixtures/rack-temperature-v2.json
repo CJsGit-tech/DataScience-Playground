@@ -1,0 +1,41 @@
+[
+  {
+    "schema_version": 1,
+    "event_id": "08d5e1b3-360f-53ac-9dc6-e41bd5aa463c",
+    "scenario_id": "rack-temperature-v2",
+    "run_id": "222bcc5c-f461-585b-8007-33633dfcace4",
+    "device_id": "rack-test-001",
+    "event_type": "temperature_reading",
+    "occurred_at": "2026-01-01T00:00:00Z",
+    "sequence": 0,
+    "value": 35.028,
+    "unit": "degC",
+    "synthetic": true
+  },
+  {
+    "schema_version": 1,
+    "event_id": "de26a81f-a692-5232-8d2d-6319c530acbf",
+    "scenario_id": "rack-temperature-v2",
+    "run_id": "222bcc5c-f461-585b-8007-33633dfcace4",
+    "device_id": "rack-test-001",
+    "event_type": "temperature_reading",
+    "occurred_at": "2026-01-01T00:00:02Z",
+    "sequence": 1,
+    "value": 35.005,
+    "unit": "degC",
+    "synthetic": true
+  },
+  {
+    "schema_version": 1,
+    "event_id": "ad0dc966-a75f-526b-af51-d67ad134c19c",
+    "scenario_id": "rack-temperature-v2",
+    "run_id": "222bcc5c-f461-585b-8007-33633dfcace4",
+    "device_id": "rack-test-001",
+    "event_type": "temperature_reading",
+    "occurred_at": "2026-01-01T00:00:04Z",
+    "sequence": 2,
+    "value": 35.155,
+    "unit": "degC",
+    "synthetic": true
+  }
+]

@@ -6,17 +6,40 @@ Build one factory operations application for an OEM/ODM electronics-manufacturin
 
 [Lesson 00 · Monitoring Your Agent](monitoring/README.md) is the first runnable checkpoint. Start Langfuse, run the LangGraph workflow and verify successful and deliberate-failure traces before adding factory features. The current exercise uses a fictional company summary.
 
-The local `.env`, Docker Compose project name and service volumes are preserved. Its setup and optional Python example now live together in `monitoring/`. Refresh the existing environment from the monitoring directory:
+### Start Langfuse
+
+Install Python 3.12 or newer and start Docker with Compose available. On macOS with Homebrew, use `brew install python@3.12` if you need Python 3.12. If Homebrew exposes it as `python3.12`, substitute that command for `python3` below.
+
+From the course root (`agentic-design-patterns-coding/`), run these commands. The initializer preserves an existing `.env`.
 
 ```sh
 cd monitoring
-source .venv/bin/activate
-python -m pip install -e .
-python -m monitoring.examples run langgraph --provider openai
-# Or use --provider anthropic after configuring its credentials.
+python3 scripts/init_env.py
+docker compose config --quiet
+docker compose up -d --wait
+curl --fail http://localhost:3100/api/public/health
 ```
 
-For a first-time environment, follow the monitoring README’s complete setup instructions. The optional Python example entry is `python -m monitoring.examples run langgraph`.
+Open [Langfuse](http://localhost:3100) and sign in with `LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWORD` from `monitoring/.env`.
+
+### Install the Python exercise
+
+From `monitoring/`, create and activate the virtual environment, install the example package, and run the offline tests.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
+
+For the live exercise, publish the initial template with `python scripts/seed_prompt.py`. Then set `OPENAI_API_KEY` and `OPENAI_MODEL` in `monitoring/.env`, then run:
+
+```sh
+python -m monitoring.examples run langgraph --provider openai
+```
+
+For Anthropic, set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` and use `--provider anthropic`. Use the [monitoring guide](monitoring/README.md) for existing checkout migration and trace verification.
 
 ## Project structure
 
@@ -31,7 +54,7 @@ agentic-design-patterns-coding/
 │   ├── pyproject.toml
 │   └── requirements.txt           Example dependencies
 ├── chapters/                  Lessons 01–15, incrementally extending the app
-├── application/               Planned shared factory application
+├── application/               Shared factory application
 │   ├── dashboard/
 │   ├── factory_simulation/
 │   ├── equipment_health/
@@ -51,14 +74,20 @@ agentic-design-patterns-coding/
 ```
 
 
-Only the standalone monitoring foundation is implemented. Planned directories contain scope notes, not executable features. The existing unrelated image-segmentation and monitoring-application projects remain outside this course.
+The standalone monitoring foundation and Chapter 001 streaming foundation are implemented. Four synthetic event types feed PostgreSQL history/current state and a read-only dashboard with Temperature, Orders and Materials views. Quality holds and recovery, recurring orders, cancellations/returns and replay are verified. Later agent features remain planned. The existing unrelated image-segmentation and monitoring-application projects remain outside this course.
+
+## Run the completed factory foundation
+
+Follow [Chapter 001](chapters/01-stream-a-fictional-factory/README.md#run-the-complete-demonstration) to provision PostgreSQL, start the dashboard, and publish all four event types with fault/recovery, quality holds, cancellations/returns and materials. The operator interface now uses a command bar, strong last-observed readouts, thermal history, order lifecycle tracks and material-volume columns. It remains read-only; agent investigations and approved actions belong to later chapters.
+
+Chapter 001 has 48 automated checks: 28 simulator offline, 13 factory live, five dashboard HTTP/source and two dashboard live-snapshot checks. See its [verification section](chapters/01-stream-a-fictional-factory/README.md#verification-and-completion) for commands and the separate, disruptive PostgreSQL restart check.
 
 ## Lesson roadmap
 
 | Lesson | Status | Deliverable |
 | --- | --- | --- |
 | [00 · Monitoring Your Agent](monitoring/README.md) | Runnable | LangGraph provider selection and verified Langfuse traces. |
-| [01 · Stream a fictional factory](chapters/01-stream-a-fictional-factory/README.md) | Planned | Publish timestamped sensor readings and operational events, update the dashboard, and support deterministic replay. |
+| [01 · Stream a fictional factory](chapters/01-stream-a-fictional-factory/README.md) | Complete | Four event types, PostgreSQL history/current state, paced pause/resume, quality-gated orders, material movements, deterministic replay and three dashboard views. |
 | [02 · Query and investigate equipment](chapters/02-investigate-equipment/README.md) | Planned | Route an equipment question, query bounded history and chain evidence into a structured investigation. |
 | [03 · Retrieve factory knowledge](chapters/03-retrieve-factory-knowledge/README.md) | Planned | Use LlamaIndex to retrieve versioned manuals and procedures with source citations. |
 | [04 · Investigate test failures and review conclusions](chapters/04-investigate-test-failures/README.md) | Planned | Compare passing and failing racks, gather independent evidence in parallel, and review hypotheses. |

@@ -1,6 +1,6 @@
 # Lessons
 
-Start with [00 · Monitoring Your Agent](../monitoring/README.md). It is the first runnable course item and lives outside chapters. Lessons 01–15 are planned guides that extend one shared application. Lesson numbers differ from original design-pattern IDs.
+Start with [00 · Monitoring Your Agent](../monitoring/README.md). It is the first runnable course item and lives outside chapters. Lessons 01–15 extend one shared application. Chapter 001 is implemented and verified; Chapters 002–015 remain planned. Lesson numbers differ from original design-pattern IDs.
 
 - [01 · Stream a fictional factory](01-stream-a-fictional-factory/README.md)
 - [02 · Query and investigate equipment](02-investigate-equipment/README.md)

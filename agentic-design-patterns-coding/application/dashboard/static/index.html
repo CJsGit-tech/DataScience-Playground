@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temperature monitoring | AIoT with Agents</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script src="/dashboard.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#page-title">Skip to dashboard</a>
+<header class="topbar">
+  <a class="brand" href="#temperature"><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M10 2h16v16H10zM2 12h16v14H2z"/></svg>AIoT Factory</a>
+  <nav aria-label="Dashboard">
+    <a href="#temperature" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 8v9"/></svg>Temperature</a>
+    <a href="#orders"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h8M8 17h5"/></svg>Orders</a>
+    <a href="#materials"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Materials</a>
+  </nav>
+  <p class="data-tag"><span class="tag-long">Fictional factory · </span>Synthetic data</p>
+</header>
+<main>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Station rack-test-001</p>
+    <h1 id="page-title" tabindex="-1">Temperature</h1>
+    <p id="page-subtitle">Thermal readings, test outcomes and limit excursions</p>
+  </div>
+  <div class="header-actions">
+    <span id="status" role="status" class="status-label">Connecting</span>
+    <button id="refresh" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5M5.6 7a8 8 0 0 1 13-1L20 8M4 13a8 8 0 0 0 14.5 4"/></svg>Refresh</button>
+  </div>
+</div>
+<p id="error" role="alert" hidden></p>
+<div id="stream-banner" class="stream-banner"><strong id="freshness-note">Connecting to factory data</strong><span id="banner-received"></span></div>
+<a id="critical-strip" class="critical-strip" href="#orders" hidden></a>
+
+<div id="temperature-screen">
+  <div class="now-band">
+    <section class="hero">
+      <div class="hero-label"><h2>Last observed temperature</h2><span class="observed-flag" hidden></span></div>
+      <strong id="temperature" class="hero-value">—</strong>
+      <p id="limit-margin" class="hero-note">Waiting for a stored reading</p>
+      <div class="range" aria-hidden="true"><span class="range-track"></span><span id="range-fail" class="range-fail"></span><span id="range-window" class="range-window" hidden></span><span id="range-limit" class="range-limit"></span><span id="range-last" class="range-last" hidden></span></div>
+      <p id="window-range" class="caption">No readings in the displayed window</p>
+    </section>
+    <section class="tiles">
+      <div class="tile"><h2>Window peak</h2><strong id="peak">—</strong><p>Highest reading in the displayed window</p></div>
+      <div class="tile"><h2>At or above limit</h2><strong id="over-limit-count">—</strong><p id="over-limit-detail">Readings in the displayed window</p></div>
+      <div class="tile"><h2>Quality holds</h2><strong id="temperature-held">—</strong><p>Orders held · entire latest run</p></div>
+      <div class="tile"><h2>Readings in window</h2><strong id="sample-count">—</strong><p>Latest source readings · 60 at most</p></div>
+    </section>
+  </div>
+  <div class="split">
+    <section class="panel trend wide" id="temperature-panel">
+      <div class="panel-heading"><h2>Thermal history</h2><span id="window-label" class="scope-label"></span></div>
+      <figure>
+        <svg id="trend-chart" role="img" aria-labelledby="trend-title trend-description" viewBox="0 0 720 300"><title id="trend-title">Temperature by scenario time</title><desc id="trend-description">Waiting for persisted readings.</desc></svg>
+        <figcaption id="chart-note">Scenario time · °C</figcaption>
+      </figure>
+      <ul class="chart-legend">
+        <li><i class="legend-line"></i>Temperature</li>
+        <li><i class="legend-limit"></i>45 °C test limit</li>
+        <li><i class="legend-diamond"></i>At or above limit</li>
+        <li><i class="legend-ring"></i>Last observed</li>
+      </ul>
+    </section>
+    <div class="side">
+      <section class="panel">
+        <div class="panel-heading"><h2>Warnings</h2><span class="scope-label">Delivery · limit · holds</span></div>
+        <ul id="attention-list" class="flag-list"><li class="empty">Waiting for data</li></ul>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h2>Thermal tests</h2><span class="scope-label">Latest 6 · entire run</span></div>
+        <div class="panel-body">
+          <div class="test-head"><span>Last result</span><strong id="test-outcome" class="badge">No tests yet</strong></div>
+          <p id="test-detail" class="fine-print"></p>
+          <ol id="test-strip" class="test-strip"></ol>
+          <p class="fine-print">Oldest to newest. Pass is below 45 °C and clears only its own order and lot.</p>
+          <dl class="facts"><div><dt>Last reading received</dt><dd><time id="received">—</time></dd></div></dl>
+        </div>
+      </section>
+    </div>
+    <section class="panel wide">
+      <div class="panel-heading"><h2>Recent issues</h2><span class="scope-label">Latest 6 · displayed window</span></div>
+      <ol id="issue-timeline" class="log"><li class="empty">No issues in this window</li></ol>
+    </section>
+  </div>
+  <details class="record-details">
+    <summary>Explore event records</summary>
+    <div class="details-content">
+      <h2 id="readings-title">Recent readings</h2>
+      <div class="table-wrapper" role="region" aria-labelledby="readings-title" tabindex="0"><table><caption class="visually-hidden">Source readings in the displayed window for rack-test-001, newest first</caption><thead><tr><th scope="col">Sequence</th><th scope="col">Temperature</th><th scope="col">Scenario time</th><th scope="col">Received</th></tr></thead><tbody id="readings"></tbody></table></div>
+      <p id="empty" class="fine-print" hidden>No readings in this run.</p>
+      <h2 id="tests-title">Scoped test results</h2>
+      <div class="table-wrapper test-table" role="region" aria-labelledby="tests-title" tabindex="0"><table><caption class="visually-hidden">Recent rack thermal test outcomes</caption><thead><tr><th scope="col">Sequence</th><th scope="col">Result</th><th scope="col">Measured</th><th scope="col">Threshold</th><th scope="col">Tested at</th></tr></thead><tbody id="test-results"></tbody></table></div>
+      <p id="test-scope" class="fine-print"></p>
+    </div>
+  </details>
+</div>
+
+<div id="orders-screen" hidden>
+  <div class="now-band">
+    <section class="hero">
+      <div class="hero-label"><h2>Orders in latest run</h2><span class="observed-flag" hidden></span></div>
+      <strong id="order-total" class="hero-value">—</strong>
+      <p id="order-population" class="hero-note">Current stored state of every order in the run</p>
+      <div id="order-distribution" class="composition"></div>
+    </section>
+    <section class="tiles">
+      <div class="tile"><h2>In production</h2><strong id="running-count">—</strong><p>Orders in the running state</p></div>
+      <div class="tile"><h2>Quality holds</h2><strong id="held-count">—</strong><p>Awaiting a passing retest</p></div>
+      <div class="tile"><h2>Completed</h2><strong id="completed-count">—</strong><p>Orders in the completed state</p></div>
+      <div class="tile"><h2>Cancelled / returned</h2><strong id="terminal-count">—</strong><p>Orders in each closed state</p></div>
+    </section>
+  </div>
+  <div class="split">
+    <section class="panel wide">
+      <div class="panel-heading"><h2>Order lifecycle</h2><span class="scope-label">Latest 12 changes in run · by order</span></div>
+      <ol id="order-timeline" class="tracks"></ol>
+      <p class="fine-print panel-note">Each track reads left to right. Only the latest 12 changes are loaded, so a track can start mid-lifecycle; the dashed step is the state before its first loaded change.</p>
+    </section>
+    <div class="side">
+      <section class="panel">
+        <div class="panel-heading"><h2>Quality hold queue</h2><span class="scope-label">Oldest 5 · entire run</span></div>
+        <ul id="hold-list" class="flag-list"></ul>
+        <p class="fine-print panel-note">A failed test holds its order and lot. Completion and dispatch wait for that order's own passing retest.</p>
+      </section>
+    </div>
+  </div>
+  <details class="record-details order-panel">
+    <summary>Explore order records</summary>
+    <div class="details-content">
+      <h2 id="orders-title">Order detail</h2>
+      <p class="fine-print">Latest <span id="order-count">0</span> updated orders · <span id="cancelled-count">0</span> cancelled · <span id="returned-count">0</span> returned in this table</p>
+      <p id="orders-empty" class="fine-print">No orders in this run.</p>
+      <div class="table-wrapper orders-table" role="region" aria-labelledby="orders-title" tabindex="0"><table><caption class="visually-hidden">Independent current state of recent orders</caption><thead><tr><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Target</th><th scope="col">Completed</th><th scope="col">Returned</th><th scope="col">Updated</th></tr></thead><tbody id="order-rows"></tbody></table></div>
+      <h2 id="order-activity-title">Order activity</h2>
+      <div class="table-wrapper order-activity-table" role="region" aria-labelledby="order-activity-title" tabindex="0"><table><caption class="visually-hidden">Recent placements, completions, cancellations and returns</caption><thead><tr><th scope="col">Order</th><th scope="col">Change</th><th scope="col">Scenario time</th><th scope="col">Received</th></tr></thead><tbody id="order-activity"></tbody></table></div>
+      <p class="fine-print">Completed quantities are gross production. Returns are tracked separately. Legacy ungated records are labeled.</p>
+    </div>
+  </details>
+</div>
+
+<div id="materials-screen" hidden>
+  <div class="now-band">
+    <section class="hero">
+      <div class="hero-label"><h2>Units dispatched in window</h2><span class="observed-flag" hidden></span></div>
+      <strong id="dispatched-units" class="hero-value">—</strong>
+      <p id="material-window" class="hero-note"></p>
+      <p class="caption">Route volume in the displayed window. One lot can cross several routes; this is not stock on hand.</p>
+    </section>
+    <section class="tiles">
+      <div class="tile"><h2>Finished production</h2><strong id="finished-units">—</strong><p>Units · displayed window</p></div>
+      <div class="tile"><h2>Returned</h2><strong id="returned-units">—</strong><p>Units · displayed window</p></div>
+      <div class="tile"><h2>Movement events</h2><strong id="movement-count">—</strong><p>Stored in the displayed window</p></div>
+      <div class="tile"><h2>Quality holds</h2><strong id="material-held">—</strong><p>Orders held · entire latest run</p></div>
+    </section>
+  </div>
+  <div class="split">
+    <section class="panel wide">
+      <div class="panel-heading"><h2>Material flow</h2><span class="scope-label">Units per movement · displayed window</span></div>
+      <div id="material-flow" class="flow-chart"></div>
+    </section>
+    <div class="side">
+      <section class="panel">
+        <div class="panel-heading"><h2>Movement watch</h2><span class="scope-label">Holds · returns</span></div>
+        <ul id="material-watch" class="flag-list"></ul>
+      </section>
+    </div>
+  </div>
+  <details class="record-details material-panel">
+    <summary>Explore material records</summary>
+    <div class="details-content">
+      <h2 id="materials-title">Material movements</h2>
+      <p class="fine-print">rack-module-v1 · latest 12 movements in the displayed window</p>
+      <p id="materials-empty" class="fine-print">No movements in this window.</p>
+      <div class="table-wrapper materials-table" role="region" aria-labelledby="materials-title" tabindex="0"><table><caption class="visually-hidden">Recent order-linked material movements</caption><thead><tr><th scope="col">Order / lot</th><th scope="col">Movement</th><th scope="col">Quantity</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Scenario time</th></tr></thead><tbody id="material-activity"></tbody></table></div>
+    </div>
+  </details>
+</div>
+
+<details class="record-details stream-details">
+  <summary>Stream details</summary>
+  <div class="details-content health">
+    <p id="health-status" class="health-status">Connecting</p>
+    <dl><div><dt>Scenario</dt><dd id="scenario">—</dd></div><div><dt>Sequence</dt><dd id="sequence">—</dd></div><div><dt>Stale threshold</dt><dd id="threshold">—</dd></div><div><dt>Source run</dt><dd id="source-run">—</dd></div></dl>
+    <p class="fine-print">Synthetic thermal rule: pass below 45 °C. A passing test applies only to its associated order and lot.</p>
+  </div>
+</details>
+<footer><p>Latest simulation run · polls every second while visible</p><p id="timezone"></p></footer>
+<noscript><p>Enable JavaScript to view factory data.</p></noscript>
+</main>
+</body>
+</html>
