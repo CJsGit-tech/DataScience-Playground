@@ -1,0 +1,17 @@
+name: Langfuse alert
+
+on:
+  repository_dispatch:
+    types: [langfuse-alert]
+
+permissions: {}
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show the alert
+        env:
+          SEVERITY: ${{ github.event.client_payload.payload.severity }}
+          TITLE: ${{ github.event.client_payload.payload.message.title }}
+        run: echo "$SEVERITY - $TITLE"
